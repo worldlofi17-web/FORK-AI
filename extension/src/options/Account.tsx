@@ -1,5 +1,5 @@
-import { useState,useEffect } from "react";
-import { api } from "../lib/api";
+import { useState,useEffect,useRef } from "react";
+import { api, returnToSource } from "../lib/api";
 import { getAuthToken,setAuthToken } from "../lib/storage";
 
 type Plan = { username:string; remaining:number; pro:boolean; until:string; cancelling:boolean };
@@ -7,6 +7,8 @@ const button="rounded-xl bg-accent px-4 py-2 font-semibold text-white hover:bg-v
 const field="w-full rounded-xl bg-ink border border-white/10 px-3 py-2 text-fog";
 
 export function Account({onSessionChange}: {onSessionChange: (active: boolean) => void}) {
+  const inFlight = useRef(false);
+  const [interrupted,setInterrupted]=useState(false);
   const [checking,setChecking]=useState(true);
   const [plan,setPlan]=useState<Plan|null>(null);
   useEffect(() => { onSessionChange(Boolean(plan)); }, [plan,onSessionChange]);
@@ -15,18 +17,24 @@ export function Account({onSessionChange}: {onSessionChange: (active: boolean) =
   const [signup,setSignup]=useState(false);
 
   async function act(action:string, body={}) {
+    if (inFlight.current) return;
+    inFlight.current=true;
     setBusy(true);
     setError("");
     try {
       if (action==="logout") {
         await api(action,{});
         await setAuthToken(null);
+        setSignup(false);
+        setInterrupted(false);
         setPlan(null);
         return;
       }
       if (action==="login" || action==="register") {
         const result=await api(action,body);
+        if (!result.token) throw Error("Sign in failed. Please try again.");
         await setAuthToken(result.token);
+        if (await returnToSource()) return;
       }
       if (action==="billing/checkout") {
         const {url}=await api(action,{});
@@ -35,11 +43,14 @@ export function Account({onSessionChange}: {onSessionChange: (active: boolean) =
         return;
       }
       if (action==="billing/cancel") await api(action,{});
-      setPlan(await getAuthToken() ? await api("account") : null);
+      const next = await getAuthToken() ? await api("account") : null;
+      setPlan(next);
+      setInterrupted(false);
+      setSignup(false);
     } catch(e) {
       setError(e instanceof TypeError || e instanceof SyntaxError ? "Could not connect. Please try again." : e instanceof Error ? e.message : "Please try again.");
-      if (action==="account") setPlan(null);
-    } finally { setChecking(false); setBusy(false); }
+      setInterrupted(Boolean(await getAuthToken()));
+    } finally { inFlight.current=false; setChecking(false); setBusy(false); }
   }
   useEffect(()=>{
     const refresh=()=>void act("account");
@@ -48,6 +59,10 @@ export function Account({onSessionChange}: {onSessionChange: (active: boolean) =
     return ()=>window.removeEventListener("focus",refresh);
   },[]);
   if (checking) return <p role="status">Loading...</p>;
+  if (interrupted && !plan) return <div className="space-y-3 text-sm">
+    <p role="alert">Could not load your account. Your saved session is still here.</p>
+    <button className={button} disabled={busy} onClick={()=>act("account")}>Retry</button>
+  </div>;
   return <div className="space-y-3 text-sm">
     {plan ? <>
       <div className="flex items-center justify-between">

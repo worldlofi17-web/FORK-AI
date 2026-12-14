@@ -1,4 +1,4 @@
-import { API } from "../lib/api";
+import { API, openAccount } from "../lib/api";
 /**
  * FORK AI background service worker (MV3).
  * - Registers the "Fork with AI" context menu and the Alt+Shift+F command.
@@ -111,9 +111,9 @@ chrome.runtime.onMessage.addListener((msg: ContentMessage, _sender, sendResponse
     case "fork:trigger":
       return false; // handled by content script listeners
     case "ui:open-options":
-      chrome.runtime.openOptionsPage();
-      sendResponse({ ok: true });
-      return false;
+      void (msg.signIn ? openAccount(_sender.tab) : chrome.runtime.openOptionsPage())
+        .then(() => sendResponse({ok:true}), () => sendResponse({ok:false,error:"Could not open Settings."}));
+      return true;
     case "ai:generate":
       void handleGenerate(msg.payload).then((r) => sendResponse(r));
       return true; // async

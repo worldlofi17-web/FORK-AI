@@ -136,6 +136,15 @@ export function Panel({ cap, settings, onClose, registerMeasure }: PanelProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (code !== "401") return;
+    const dismiss = (changes: Record<string, chrome.storage.StorageChange>) => {
+      if (changes.forkai_auth?.newValue) onClose();
+    };
+    chrome.storage.local.onChanged.addListener(dismiss);
+    return () => chrome.storage.local.onChanged.removeListener(dismiss);
+  }, [code, onClose]);
+
   useLayoutEffect(() => {
     registerMeasure(rootRef.current);
   }, [results, status, expanded, showOriginal, mode, registerMeasure]);
@@ -349,7 +358,7 @@ export function Panel({ cap, settings, onClose, registerMeasure }: PanelProps) {
                 Retry
               </button>
               <button
-                onClick={() => void sendToBackground({type:"ui:open-options"})}
+                onClick={() => void sendToBackground({type:"ui:open-options", signIn:code==="401"})}
                 className="rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-white">
                 {code === "402" ? "Upgrade to Pro" : code === "401" ? "Sign in" : "Settings"}
               </button>

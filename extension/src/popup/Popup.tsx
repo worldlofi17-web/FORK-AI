@@ -1,8 +1,9 @@
-import { api } from "../lib/api";
+import { api, openAccount } from "../lib/api";
 import { getAuthToken } from "../lib/storage";
 import { GitFork, Settings as SettingsIcon, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 export function Popup() {
+  const [session,setSession]=useState<"loading"|"guest"|"saved">("loading");
   const [plan,setPlan]=useState<{pro:boolean;remaining:number}|null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -55,7 +56,13 @@ export function Popup() {
       const state = await chrome.tabs.sendMessage(tab.id, { type: "fork:visible" }, { frameId: 0 });
       if (state?.visible) window.close();
     }).catch(() => {});
-    void getAuthToken().then(token=>token ? api("account").then(setPlan) : undefined).catch(()=>setError("Open Settings to reconnect."));
+    void getAuthToken().then(async token => {
+      if (!token) return setSession("guest");
+      setSession("saved");
+      const data = await api("account");
+      if (!data) setSession("guest");
+      setPlan(data);
+    }).catch(()=>setError("Could not refresh your balance. Please retry shortly."));
   }, []);
   return (
     <div className="p-4">
@@ -71,16 +78,16 @@ export function Popup() {
       </div>
 
       <button
-        disabled={busy}
-        onClick={plan ? forkSelection : () => chrome.runtime.openOptionsPage()}
+        disabled={busy || session==="loading"}
+        onClick={session==="saved" ? forkSelection : () => void openAccount()}
         className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-accent py-2.5 text-xs font-bold text-white transition hover:bg-accentsoft"
       >
-        <Zap size={13} /> {!plan ? "Sign in or create account" : busy ? "Opening..." : "Fork selected text in this tab"}
+        <Zap size={13} /> {session==="loading" ? "Loading..." : session==="guest" ? "Sign in or create account" : busy ? "Opening..." : "Fork selected text in this tab"}
       </button>
       {error && <p role="alert" className="mt-2 rounded-lg bg-red-400/10 p-2 text-xs text-red-200">{error}</p>}
 
       <p className="my-3 text-xs text-muted">Select text and press Alt+Shift+F. Five free texts daily, reset at midnight IST.</p>
-      <button className="flex w-full items-center justify-center gap-2 rounded-xl bg-surface py-2 text-xs" onClick={()=>chrome.runtime.openOptionsPage()}>
+      <button className="flex w-full items-center justify-center gap-2 rounded-xl bg-surface py-2 text-xs" onClick={()=>session==="saved" ? chrome.runtime.openOptionsPage() : openAccount()}>
         <SettingsIcon size={14}/> Settings &middot; {plan?.pro ? "Manage Pro" : "Pro &#8377;99/month"}
       </button>
     </div>

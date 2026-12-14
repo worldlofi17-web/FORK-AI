@@ -3,7 +3,7 @@ import type { GenerateRequest, GenerateResponse } from "../types";
 export type ContentMessage =
   | { type: "fork:visible" }
   | { type: "fork:trigger" }
-  | { type: "ui:open-options" }
+  | { type: "ui:open-options"; signIn?: boolean }
   | { type: "ui:open-popup" }
   | { type: "ai:generate"; requestId: string; payload: GenerateRequest }
   | { type: "settings:get" };
