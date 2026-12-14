@@ -47,13 +47,14 @@ const selectCls = inputCls;
 
 export function Options() {
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     void getSettings().then(setSettings);
   }, []);
 
-  if (!settings) return <div className="p-8 text-sm text-muted">Loading settings…</div>;
+  if (!settings) return <div className="p-8 text-sm text-muted">Loading…</div>;
 
   const update = (patch: Partial<Settings>) => setSettings({ ...settings, ...patch });
 
@@ -64,28 +65,30 @@ export function Options() {
   };
 
   return (
-    <main className="mx-auto max-w-2xl space-y-5 px-5 py-10">
+    <main className={signedIn ? "mx-auto max-w-2xl space-y-5 px-5 py-10" : "mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-5 py-10"}>
       <header className="flex items-center gap-3">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-[#6d28d9]">
           <GitFork size={20} className="text-white" strokeWidth={2.5} />
         </span>
         <div>
-          <h1 className="text-xl font-black tracking-tight">FORK AI Settings</h1>
+          <h1 className="text-xl font-black tracking-tight">FORK AI{signedIn && " Settings"}</h1>
           <p className="text-xs text-muted">One thought. Multiple possibilities.</p>
         </div>
-        <button
+        {signedIn && <button
           onClick={save}
           className="ml-auto flex items-center gap-1.5 rounded-full bg-accent px-5 py-2 text-xs font-bold text-white transition hover:bg-accentsoft"
         >
           {saved ? <Check size={13} /> : null}
           {saved ? "Saved" : "Save"}
-        </button>
+        </button>}
       </header>
 
-      <Section title="Account" icon={<Globe size={15} className="text-accentsoft" />}>
-        <Account />
-      </Section>
+      <section className="rounded-2xl border border-white/10 bg-surface p-6 shadow-xl">
+        {signedIn && <h2 className="mb-4 flex items-center gap-2 text-sm font-bold"><Globe size={15} /> Account</h2>}
+        <Account onSessionChange={setSignedIn} />
+      </section>
 
+      {signedIn && <>
       <Section title="Keyboard shortcut" icon={<Keyboard size={15} className="text-accentsoft" />}>
         <p className="text-xs leading-relaxed text-muted">
           Default trigger: <kbd className="rounded bg-ink px-1.5 py-0.5 text-[11px] font-semibold">Alt+Shift+F</kbd>.
@@ -95,7 +98,7 @@ export function Options() {
           onClick={() => void chrome.tabs.create({ url: "chrome://extensions/shortcuts" })}
           className="rounded-lg border border-white/10 px-3 py-1.5 text-xs font-semibold text-fog hover:bg-ink"
         >
-          Open chrome://extensions/shortcuts
+          Change shortcut
         </button>
       </Section>
 
@@ -138,9 +141,9 @@ export function Options() {
         <label className="flex items-center gap-2 text-xs">
           <input type="checkbox" checked={settings.autoLive}
             onChange={e => update({ autoLive: e.target.checked })} />
-          Automatically send selections to Groq for 3 choices. Each generation uses one text.
+          Automatically show 3 suggestions when I select text. Selected text is sent to an AI service and counts as one generation.
         </label>
-        <Field label="Website exclusions (one hostname per line — extension stays inactive there)">
+        <Field label="Excluded websites (one per line — extension stays inactive there)">
           <textarea
             className={`${inputCls} h-20 resize-y font-mono text-xs`}
             placeholder={"mail.google.com\nbanking.example.com"}
@@ -151,6 +154,7 @@ export function Options() {
       </Section>
 
 
+      </>}
     </main>
   );
 }

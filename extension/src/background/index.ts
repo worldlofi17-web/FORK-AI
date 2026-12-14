@@ -35,11 +35,11 @@ chrome.commands.onCommand.addListener(async (command) => {
 });
 
 function userFacingError(status: number | null, fallback: string): string {
-  if (status === null) return "Could not reach the FORK AI backend. Is it running?";
+  if (status === null) return "Could not connect to FORK AI. Please try again.";
   if (status === 401 || status === 403) return "Authentication required — sign in from the extension settings.";
-  if (status === 422) return "The request was rejected by the backend (validation error).";
+  if (status === 422) return "Check your selection and try again.";
   if (status === 429) return "Rate limit reached. Please wait a moment and try again.";
-  if (status >= 500) return "The AI backend had an error. Please try again.";
+  if (status >= 500) return "Suggestions are unavailable right now. Please try again.";
   return fallback;
 }
 
@@ -91,13 +91,15 @@ async function handleGenerate(payload: GenerateRequest) {
       const body = (await res.json().catch(() => null)) as { message?: string; detail?: string | {message?: string} } | null;
       return {
         ok: false as const,
-        error: body?.message ?? (typeof body?.detail === "string" ? body.detail : body?.detail?.message) ?? userFacingError(res.status, `Backend error (${res.status}).`),
+        error: res.status >= 500 || res.status === 422
+          ? userFacingError(res.status, "Please try again.")
+          : body?.message ?? (typeof body?.detail === "string" ? body.detail : body?.detail?.message) ?? userFacingError(res.status, "Please try again."),
         code: String(res.status),
       };
     } catch (e) {
       lastError =
         e instanceof Error && e.name === "AbortError"
-          ? "The AI backend timed out. Try again."
+          ? "Suggestions took too long. Try again."
           : userFacingError(null, lastError);
     }
   }

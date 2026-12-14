@@ -19,7 +19,7 @@ const STEPS: { icon: LucideIcon; title: string; body: string }[] = [
   {
     icon: Keyboard,
     title: "2. Press Alt + Shift + F",
-    body: "Or right-click and choose “Fork with AI”, or tap the floating fork icon. The shortcut is fully configurable.",
+    body: "Or right-click and choose “Fork with AI”, or turn on automatic suggestions in Settings. The shortcut is fully configurable.",
   },
   {
     icon: RefreshCw,
@@ -154,8 +154,8 @@ export function Privacy() {
     "No continuous typing monitoring. No password fields. No full-page reads. No unrelated clipboard access.",
     "Selected text and AI outputs are never stored by default — not in the extension, not on our servers.",
     "Sign in to track your daily allowance across browsers.",
-    "Provider API keys never ship inside the extension; all AI calls go through the backend.",
-    "Enable automatic suggestions only on sites where you want selected text sent to Groq.",
+    "You can exclude websites in Settings.",
+    "Automatic suggestions are optional and use one text per generation.",
   ];
   return (
     <section id="privacy" className="border-y border-line bg-surface/50">
@@ -166,11 +166,10 @@ export function Privacy() {
             Privacy is a feature, not a footnote.
           </h2>
           <p className="mt-4 text-base leading-relaxed text-muted">
-            FORK AI sends only the text you selected to the backend — and only when you press the shortcut. Here
-            is exactly what we do and don&apos;t do with it.
+            Your selected text goes to an AI service when you request suggestions or enable automatic suggestions.
           </p>
           <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-mint/30 bg-mint/10 px-4 py-2 text-xs font-semibold text-mint">
-            <Lock size={13} /> Nothing is stored unless you opt in
+            <Lock size={13} /> No saved text history
           </div>
         </div>
         <ul className="space-y-4">

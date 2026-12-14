@@ -6,8 +6,10 @@ type Plan = { username:string; remaining:number; pro:boolean; until:string; canc
 const button="rounded-xl bg-accent px-4 py-2 font-semibold text-white hover:bg-violet-500 disabled:opacity-50";
 const field="w-full rounded-xl bg-ink border border-white/10 px-3 py-2 text-fog";
 
-export function Account() {
+export function Account({onSessionChange}: {onSessionChange: (active: boolean) => void}) {
+  const [checking,setChecking]=useState(true);
   const [plan,setPlan]=useState<Plan|null>(null);
+  useEffect(() => { onSessionChange(Boolean(plan)); }, [plan,onSessionChange]);
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
   const [signup,setSignup]=useState(false);
@@ -33,11 +35,11 @@ export function Account() {
         return;
       }
       if (action==="billing/cancel") await api(action,{});
-      if (await getAuthToken()) setPlan(await api("account"));
+      setPlan(await getAuthToken() ? await api("account") : null);
     } catch(e) {
-      setError(e instanceof Error ? e.message : "Connection failed");
+      setError(e instanceof TypeError || e instanceof SyntaxError ? "Could not connect. Please try again." : e instanceof Error ? e.message : "Please try again.");
       if (action==="account") setPlan(null);
-    } finally { setBusy(false); }
+    } finally { setChecking(false); setBusy(false); }
   }
   useEffect(()=>{
     const refresh=()=>void act("account");
@@ -45,6 +47,7 @@ export function Account() {
     window.addEventListener("focus",refresh);
     return ()=>window.removeEventListener("focus",refresh);
   },[]);
+  if (checking) return <p role="status">Loading...</p>;
   return <div className="space-y-3 text-sm">
     {plan ? <>
       <div className="flex items-center justify-between">
@@ -65,11 +68,14 @@ export function Account() {
         event.preventDefault();
         void act(signup?"register":"login",Object.fromEntries(new FormData(event.currentTarget)));
       }}>
-      <p>5 free texts daily. Pro costs &#8377;99/month.</p>
-      <input required name="username" className={field} autoComplete="username" placeholder="Username" pattern="[a-zA-Z0-9_.\-]{3,40}" title="3-40 letters, digits, dots, underscores or hyphens" />
-      <input required name="password" className={field} autoComplete={signup?"new-password":"current-password"} placeholder="Password (10+ characters)" type="password" minLength={10} maxLength={128}/>
-      <button className={button} disabled={busy}>{signup?"Create account":"Sign in"}</button>
-      <button className="ml-3" type="button" onClick={()=>{setSignup(!signup);setError("")}}>{signup?"Sign in instead":"Create free account"}</button>
+      <h2 className="text-xl font-bold">{signup ? "Create your account" : "Welcome back"}</h2>
+      <p className="text-muted">{signup ? "Get 5 free texts every day." : "Sign in to continue writing."}</p>
+      <label className="block space-y-1"><span>Username</span>
+      <input required name="username" className={field} autoComplete="username" placeholder="Username" pattern="[a-zA-Z0-9_.\-]{3,40}" title="3-40 letters, digits, dots, underscores or hyphens" /></label>
+      <label className="block space-y-1"><span>Password</span>
+      <input required name="password" className={field} autoComplete={signup?"new-password":"current-password"} placeholder="Password (10+ characters)" type="password" minLength={10} maxLength={128}/></label>
+      <button className={button+" w-full"} disabled={busy}>{signup?"Create account":"Sign in"}</button>
+      <button className="w-full text-accentsoft" disabled={busy} type="button" onClick={()=>{setSignup(!signup);setError("")}}>{signup?"Sign in instead":"Create free account"}</button>
     </form>}
     {error && <p role="alert" className="text-red-300">{error}</p>}
   </div>;
